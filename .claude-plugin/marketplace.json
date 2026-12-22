@@ -1,0 +1,15 @@
+{
+  "name": "plugins-quiz",
+  "description": "Discover which Claude Code plugins, skills and MCP servers fit what you want to do: from what you have installed, Anthropic's catalog, the web or links you paste.",
+  "owner": {
+    "name": "jvdsouza"
+  },
+  "plugins": [
+    {
+      "name": "plugins-quiz",
+      "source": "./",
+      "description": "A short quiz about what you want to do with Claude Code, then recommendations from the plugins, skills, agents and MCP servers you have installed, and optionally from Anthropic's official catalog, the web and links you paste.",
+      "version": "0.1.0"
+    }
+  ]
+}
