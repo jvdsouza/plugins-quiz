@@ -389,7 +389,11 @@ How each kind of tool is used, for the "How" line:
 | Disabled plugin | `/plugin` and enable it, or `claude plugin enable <id>`, then restart. |
 | Not installed | The install command Step 4 gave, then restart Claude Code. |
 
-Write the answer in this shape, trimmed for "Quick answers only":
+Write the answer in this shape, trimmed for "Quick answers only". Number
+every tool the user could act on, once, straight through the answer: the
+picks first (1, 2, 3 ...), then continuing through "Also useful along the
+way", "Worth installing" and "Worth enabling". A tool listed in two
+sections keeps its first number. Step 6 asks them to choose by number.
 
 ```markdown
 ## Your Claude Code game plan
@@ -410,8 +414,9 @@ Write the answer in this shape, trimmed for "Quick answers only":
 where they belong (… → build → `/security-review` → ship).
 
 ### Also useful along the way
-Up to three supporting picks, one line each: the tool and how to use it,
-the phase, and why it matters for this goal. Omit if none apply.
+Up to three supporting picks, numbered on from the picks, one line each:
+the tool and how to use it, the phase, and why it matters for this goal.
+Omit if none apply.
 
 ### Worth installing
 Not-installed tools from the official catalog, the web or their links,
@@ -438,17 +443,30 @@ Sources: the web pages you used, as links. Only if you searched the web.
 
 ## Step 6: Offer the next step
 
-Close with one AskUserQuestion (not counted as a round): "Want to start
-with <top pick> now?" (or, when the current task was confirmed, "Want me to
-use <top pick> on <current task> now?"), with options to start with it,
-see the next best option instead, retake the quiz, or stop here. If a
-"Worth installing" pick is the clear winner, offering to install it can
-replace "see the next best option".
+End the answer with a plain question in your reply, not AskUserQuestion
+(its few options can't hold the whole list), so they can choose any
+number of tools:
 
-If they start and the pick is a skill Claude may invoke, invoke it with
-their goal and the relevant details from the conversation as the
-arguments. If it is manual only, a command, or a disabled plugin, tell
-them exactly what to type.
+> Which do you want to go with? Reply with the numbers (e.g. `1, 3` or
+> `1-3`), `all`, `retake` to redo the quiz, or `none` to stop. I'd start
+> with <top pick>.
+
+When the current task was confirmed, ask "Which should I use on <current
+task>?" with the same reply options.
+
+Read their reply as numbers, ranges, `all`, `retake` or `none`; words that
+name a tool count too. If a number isn't on the list or the reply is
+unclear, ask once more and don't guess. Then, in the numbered order:
+
+- **Not installed:** install them first, all together (see "Installing a
+  pick"), then remind them once to restart Claude Code.
+- **Disabled:** give every enable command at once; they need the same
+  restart.
+- **Ready now:** start the first. If it is a skill Claude may invoke,
+  invoke it with their goal and the relevant details from the
+  conversation as the arguments. If it is manual only or a command, tell
+  them exactly what to type. For the other chosen tools, give the one-line
+  "How" for each, and offer the next one when the first is done.
 
 ### Installing a pick
 
@@ -463,7 +481,9 @@ actually lives. Code in an `anthropics/` repo is Anthropic's. Everything
 else is third-party, including most plugins in Anthropic's catalog, which
 point at their makers' repos.
 
-**Whether to check it.** Checking is optional; the user decides.
+**Whether to check it.** Checking is optional; the user decides. When they
+chose several to install, ask once for the whole set, listing each one and
+whose code it is; check each one separately, and report each.
 
 - A source the user has said they trust (their own repo, their
   company's): don't scan. The decision is theirs. Say so in one line, then
