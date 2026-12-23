@@ -10,6 +10,17 @@ and goals that nothing installed covers are called out. If you want, it also
 looks at plugin or skill pages you paste, Anthropic's official catalog on
 GitHub and the web, and suggests what's worth installing.
 
+## Why
+
+There are a lot of Claude Code plugins, and more are made every day. I got
+tired of sifting through them on my own. Once you have a lot installed, you
+have to keep a list in your head of what each one does and when to use it,
+or browse the catalog in the CLI every time you start something new.
+
+This plugin does that sifting for you. You say what you want to get done, and
+it works out which of your tools fit, how to use each one, and what's worth
+adding.
+
 ## Use it
 
 ```
