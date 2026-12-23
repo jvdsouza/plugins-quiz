@@ -10,6 +10,10 @@ and goals that nothing installed covers are called out. If you want, it also
 looks at plugin or skill pages you paste, Anthropic's official catalog on
 GitHub and the web, and suggests what's worth installing.
 
+A Markdown-only edition, [which-tool](plugins/which-tool), runs no scripts
+and looks only at what you have. It's the edition for Anthropic's plugin
+directory. Install one or the other, not both.
+
 ## Why
 
 There are a lot of Claude Code plugins, and more are made every day:
@@ -162,5 +166,6 @@ skills/quiz/scripts/inventory.mjs dependency-free inventory scanner
 skills/quiz/scripts/sources.mjs   reads GitHub catalogs, plugins and skills
 skills/quiz/scripts/feedback.mjs  builds the optional feedback link (sends nothing)
 .github/ISSUE_TEMPLATE/           the feedback issue form
+plugins/which-tool/               the Markdown-only edition (its own plugin)
 .github/workflows/traffic.yml     repo upkeep: saves traffic weekly (not part of the plugin)
 ```

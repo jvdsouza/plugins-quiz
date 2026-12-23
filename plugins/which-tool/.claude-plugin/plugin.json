@@ -1,0 +1,21 @@
+{
+  "name": "which-tool",
+  "version": "0.1.0",
+  "description": "A short quiz about what you want to do with Claude Code, then recommendations from the plugins, skills, agents and MCP servers you already have, including ones that are turned off, with how to use each.",
+  "author": {
+    "name": "jvdsouza"
+  },
+  "homepage": "https://github.com/jvdsouza/plugins-quiz/tree/main/plugins/which-tool",
+  "repository": "https://github.com/jvdsouza/plugins-quiz",
+  "privacyPolicyUrl": "https://github.com/jvdsouza/plugins-quiz/blob/main/plugins/which-tool/PRIVACY.md",
+  "license": "MIT",
+  "keywords": [
+    "quiz",
+    "recommendations",
+    "discovery",
+    "plugins",
+    "skills",
+    "mcp",
+    "onboarding"
+  ]
+}
