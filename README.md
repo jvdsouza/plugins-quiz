@@ -12,14 +12,22 @@ GitHub and the web, and suggests what's worth installing.
 
 ## Why
 
-There are a lot of Claude Code plugins, and more are made every day. I got
-tired of sifting through them on my own. Once you have a lot installed, you
-have to keep a list in your head of what each one does and when to use it,
-or browse the catalog in the CLI every time you start something new.
+There are a lot of Claude Code plugins, and more are made every day:
+thousands of community plugins and skills on GitHub alongside Anthropic's
+catalog. I got tired of sifting through them on my own. Claude picks an
+installed skill when your request matches its description, but once you have
+a lot installed, you still have to remember what's there to ask for it.
+Disabled and uninstalled tools never come up, and finding new ones means
+browsing the catalog in the CLI.
 
 This plugin does that sifting for you. You say what you want to get done, and
-it works out which of your tools fit, how to use each one, and what's worth
-adding.
+it works out which of your tools fit, how to use each one, what else the work
+will need, and what's worth adding.
+
+I plan to keep improving it over time. If it missed a tool it should have
+found, or recommended one that didn't fit, the feedback link at the end of the
+quiz or an [issue](https://github.com/jvdsouza/plugins-quiz/issues) helps
+decide what to fix next.
 
 ## Use it
 
