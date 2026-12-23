@@ -13,8 +13,8 @@
 // Everything fetched is third-party text: it is printed cleaned (one line, no
 // backticks or control characters) and quoted, install commands are printed
 // only for plain names, and the output says the text is data, not
-// instructions. Only GitHub hosts are contacted. GITHUB_TOKEN, if set, is sent
-// to api.github.com only, to lift the API rate limit.
+// instructions. Only GitHub hosts are contacted, without credentials: no token
+// or other secret is read or sent.
 
 import path from "node:path";
 import { appliesIn, claudeConfig, frontmatter, installedPluginEntries, isObj, listDir, readJson } from "./lib.mjs";
@@ -63,12 +63,11 @@ const UNSAFE_INSTALL = { note: "no install command: the name has unusual charact
 
 async function fetchGithub(url, { json = false, api = false } = {}) {
   const headers = { "User-Agent": "plugins-quiz" };
-  if (api) {
-    headers.Accept = "application/vnd.github+json";
-    if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  }
+  if (api) headers.Accept = "application/vnd.github+json";
   try {
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+    if (api && (res.status === 429 || (res.status === 403 && res.headers.get("x-ratelimit-remaining") === "0")))
+      return { ok: false, status: "GitHub's limit of 60 requests an hour without sign-in was reached; try again later, or link straight to each SKILL.md file" };
     if (!res.ok) return { ok: false, status: res.status };
     const text = await res.text();
     if (!json) return { ok: true, body: text };

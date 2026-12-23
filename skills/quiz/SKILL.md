@@ -468,6 +468,31 @@ unclear, ask once more and don't guess. Then, in the numbered order:
   them exactly what to type. For the other chosen tools, give the one-line
   "How" for each, and offer the next one when the first is done.
 
+**Feedback link, once.** In the reply where you act on their choice (or
+answer `none`), before starting any tool, add one line inviting feedback.
+Skip it in quick list mode, after the first time in a session, if they've
+said they don't want it, or if the script fails. Run:
+
+```bash
+node "${CLAUDE_SKILL_DIR}/scripts/feedback.mjs" --goal "<domain>" --picks "<tools>" --sources "<sources>"
+```
+
+- `--goal`: the Step 1 domain names their goal fell under, one
+  `--goal` each.
+- `--picks`: the invoke names of the tools they chose, comma-separated, or
+  nothing if they chose none. Names from plugins, built-ins and public
+  catalogs are fine. For their own standalone skills, commands, agents and
+  MCP servers write `own-skill`, `own-command`, `own-agent` or `own-mcp`
+  instead, since those names can give away private projects.
+- `--sources`: any of `installed`, `anthropic`, `web`, `links`.
+
+Never pass their own words: the script only accepts these fixed values.
+It prints a URL and says what it fills in; it sends nothing. Show it as:
+
+> Optional: tell the plugin's maker what you came for with
+> [this pre-filled feedback form](<url>). It opens a public GitHub issue
+> showing everything it fills in, and nothing is sent unless you submit it.
+
 ### Installing a pick
 
 If they ask you to install something, check it first when that is

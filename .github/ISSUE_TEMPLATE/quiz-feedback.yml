@@ -1,0 +1,41 @@
+name: Quiz feedback
+description: Tell the maker what you came to the quiz for and which tools you picked.
+title: "Quiz feedback"
+labels: ["quiz-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If the quiz gave you this link, it filled in the fields below. Check them, change or delete anything, and submit only if you're happy to. **This issue is public**, so leave out anything private, such as project names, client names or code.
+  - type: input
+    id: goal
+    attributes:
+      label: Goal area
+      description: The kind of work you wanted help with.
+  - type: input
+    id: picks
+    attributes:
+      label: Tools you chose
+      description: The recommended tools you went with, if any.
+  - type: dropdown
+    id: fit
+    attributes:
+      label: Did the recommendations fit?
+      options:
+        - "Yes"
+        - Partly
+        - "No"
+  - type: input
+    id: sources
+    attributes:
+      label: Where it looked
+      description: Installed tools only, Anthropic's catalog, the web, or links you pasted.
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+  - type: textarea
+    id: details
+    attributes:
+      label: Anything else (optional)
+      description: What you were trying to do, what was missing, or a tool it should have suggested. Remember this is public.

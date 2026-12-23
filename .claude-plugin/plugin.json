@@ -5,6 +5,9 @@
   "author": {
     "name": "jvdsouza"
   },
+  "homepage": "https://github.com/jvdsouza/plugins-quiz",
+  "repository": "https://github.com/jvdsouza/plugins-quiz",
+  "privacyPolicyUrl": "https://github.com/jvdsouza/plugins-quiz/blob/main/PRIVACY.md",
   "license": "MIT",
   "keywords": [
     "quiz",

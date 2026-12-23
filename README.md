@@ -71,12 +71,43 @@ How it works:
    finding in plain words, with what it could reach on your machine, and it
    stops for your answer before installing past anything it found.
 
+7. **Feedback, if you want.** After you choose, the quiz shows one optional
+   link to a pre-filled feedback issue on this repo: the goal area, the tools
+   you chose, where it looked and your platform, never your own words. It is
+   only a link: nothing is sent unless you open it and submit the issue
+   yourself, and you can edit or delete any field first. Your own skills and
+   MCP servers are listed as `own-skill` or `own-mcp`, not by name.
+
 The inventory never prints secrets: MCP servers are shown by name, transport and
 host or command name only.
 
+## What it runs, reads and sends
+
+- **Runs** three Node scripts from `skills/quiz/scripts/`, only when the quiz
+  is used. Nothing runs on its own: there are no hooks, MCP servers or
+  background tasks.
+- **Reads** Claude Code's own config to list your tools:
+  `~/.claude/plugins/installed_plugins.json`, your settings files,
+  `~/.claude.json`, `.mcp.json`, and the skill, command and agent folders.
+  It never reads or prints secret values, and it writes nothing.
+- **Fetches**, only when you choose Anthropic's catalog or paste GitHub links:
+  public files from `raw.githubusercontent.com` and `api.github.com`,
+  without signing in. No token or other secret is read or sent. If you choose
+  the web or paste other links, Claude uses its own web search and fetch
+  tools.
+- **Sends** nothing. No data about you or your quiz leaves your machine. The
+  feedback link only opens a GitHub page, and you decide whether to submit it.
+
+See [PRIVACY.md](PRIVACY.md).
+
 ## Install
 
-From a local clone:
+```bash
+claude plugin marketplace add jvdsouza/plugins-quiz
+claude plugin install plugins-quiz@plugins-quiz
+```
+
+Then restart Claude Code. Or from a local clone:
 
 ```bash
 claude plugin marketplace add /path/to/plugins-quiz
@@ -100,9 +131,9 @@ node skills/quiz/scripts/sources.mjs --anthropic --match "pdf slides"
 node skills/quiz/scripts/sources.mjs owner/repo https://github.com/owner/repo/tree/main/skills/x
 ```
 
-`sources.mjs` only contacts GitHub. If `GITHUB_TOKEN` is set it is sent to
-`api.github.com`, to lift the API rate limit for repos without a marketplace
-catalog.
+`sources.mjs` only contacts GitHub, without signing in. Repos without a
+marketplace catalog are listed through GitHub's API, which allows 60 requests
+an hour without sign-in; past that it says so and asks you to try later.
 
 ## Layout
 
