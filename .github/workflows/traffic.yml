@@ -1,0 +1,70 @@
+# Saves this repo's traffic (GitHub keeps only 14 days), stars and quiz
+# feedback to the `traffic` branch every week. Repo maintenance only: this is
+# not part of the plugin, and nothing here runs on a user's machine.
+#
+# Needs one secret, TRAFFIC_TOKEN: a fine-grained personal access token for
+# this repo only, with "Administration: Read-only" (the traffic API needs it
+# and the built-in Actions token can't have it).
+name: Save traffic
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: traffic
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Fetch traffic
+        env:
+          GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Add a TRAFFIC_TOKEN secret: a fine-grained token for this repo with Administration: Read-only."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/raw"
+          for p in views clones popular/referrers popular/paths; do
+            gh api "repos/$GITHUB_REPOSITORY/traffic/$p" > "$RUNNER_TEMP/raw/${p#popular/}.json"
+          done
+
+      - name: Fetch stars and feedback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY" > "$RUNNER_TEMP/raw/repo.json"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?labels=quiz-feedback&state=all&per_page=100" > "$RUNNER_TEMP/raw/feedback.json"
+
+      - name: Open the traffic branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin traffic > /dev/null; then
+            git fetch --depth=1 origin traffic:traffic
+            git worktree add "$RUNNER_TEMP/data" traffic
+          else
+            git worktree add --orphan -b traffic "$RUNNER_TEMP/data"
+          fi
+
+      - name: Merge and save
+        run: |
+          node .github/scripts/traffic-merge.mjs "$RUNNER_TEMP/raw" "$RUNNER_TEMP/data"
+          cat "$RUNNER_TEMP/data/README.md" >> "$GITHUB_STEP_SUMMARY"
+          cd "$RUNNER_TEMP/data"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "traffic: $(date -u +%F)"
+            git push origin traffic
+          fi
