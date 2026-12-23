@@ -1,5 +1,3 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
-
 # plugins-quiz
 
 A Claude Code plugin that asks you a few quick questions about what you want
@@ -147,16 +145,3 @@ skills/quiz/scripts/feedback.mjs  builds the optional feedback link (sends nothi
 .github/ISSUE_TEMPLATE/           the feedback issue form
 .github/workflows/traffic.yml     repo upkeep: saves traffic weekly (not part of the plugin)
 ```
-
-## For the maintainer: traffic and feedback
-
-GitHub keeps traffic for only 14 days. The "Save traffic" workflow runs every
-Monday and saves views, clones, referring sites, stars and a tally of the
-feedback issues (goal areas, tools chosen, whether the picks fit) to the
-`traffic` branch, whose README shows the totals. It runs on GitHub, never on a
-user's machine.
-
-It needs one repository secret, `TRAFFIC_TOKEN`: a fine-grained personal
-access token for this repo only, with **Administration: Read-only** (GitHub's
-traffic API needs it, and the built-in Actions token can't have it). Run it
-once by hand from the Actions tab to check it.
