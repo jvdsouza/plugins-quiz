@@ -9,12 +9,16 @@ already in your session (loaded skills, agents and MCP tools), the ids,
 scopes and folders that `claude plugin list --json` prints for installed
 plugins, the descriptions in those plugins' skill, command and agent files,
 your own skill, command and agent folders, the names of files at the top of
-your current folder, and the dependency names in its `package.json`. That
+your current folder, and the dependency names in its `package.json`. When
+you look up a plugin with `/which-tool:docs`, it also reads that plugin's
+README, its hooks file and the homepage and repo in its manifest. That
 information goes only into your own Claude Code session, which your model
 provider processes as it does the rest of your conversation. The skill tells
 Claude never to read Claude Code's config files that hold secrets
 (`~/.claude.json`, `settings.json`, `.mcp.json`, `.env` files) and
-never to run `claude mcp list` or `claude mcp get`.
+never to run `claude mcp list` or `claude mcp get`. In the turn a skill runs,
+Claude Code itself also blocks those reads, and during the docs skill Claude
+has no shell at all.
 
 **What it fetches.** Nothing. It doesn't search the web or download
 anything.

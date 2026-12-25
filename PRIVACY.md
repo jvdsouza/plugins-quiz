@@ -4,10 +4,16 @@ plugins-quiz collects no data. It has no server, no analytics and no
 tracking, and it sends nothing about you, your machine or your quiz answers
 to anyone, including its maker.
 
-**What stays on your machine.** To list your tools it reads Claude Code's own
+**What it reads.** To list your tools, its script reads Claude Code's own
 config files (installed plugins, settings, `~/.claude.json`, `.mcp.json`, and
-your skill, command and agent folders). That information goes only into your
-own Claude Code session. Secret values are never read out or printed.
+your skill, command and agent folders) and prints only names and
+descriptions. When you look up a plugin with `/plugins-quiz:docs`, Claude also
+reads that plugin's README, hooks file and skill descriptions. While the quiz
+or docs skill runs, Claude Code itself blocks Claude from reading the files
+that hold keys, and during the docs skill from using a shell at all. That
+information goes only into your own Claude Code session, which your model
+provider processes as it does the rest of your conversation. Secret values
+are never read out or printed.
 
 **What it fetches.** Only when you choose Anthropic's catalog or paste GitHub
 links, it downloads public files from GitHub (`raw.githubusercontent.com` and

@@ -1,7 +1,7 @@
 {
   "name": "which-tool",
-  "version": "0.1.0",
-  "description": "A short quiz about what you want to do with Claude Code, then recommendations from the plugins, skills, agents and MCP servers you already have, including ones that are turned off, with how to use each.",
+  "version": "0.2.0",
+  "description": "A short quiz about what you want to do with Claude Code, then recommendations from the plugins, skills, agents and MCP servers you already have, including ones that are turned off, with how to use each. Plus plain-words docs for each installed plugin.",
   "author": {
     "name": "jvdsouza"
   },

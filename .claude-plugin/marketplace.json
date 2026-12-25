@@ -9,13 +9,13 @@
       "name": "plugins-quiz",
       "source": "./",
       "description": "A short quiz about what you want to do with Claude Code, then recommendations from the plugins, skills, agents and MCP servers you have installed, and optionally from Anthropic's official catalog, the web and links you paste.",
-      "version": "0.2.0"
+      "version": "0.3.0"
     },
     {
       "name": "which-tool",
       "source": "./plugins/which-tool",
       "description": "The Markdown-only edition: a short quiz, then recommendations from the plugins, skills, agents and MCP servers you already have, including ones that are turned off. No scripts, and it looks only at what you have.",
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ]
 }

@@ -2,6 +2,7 @@
 name: quiz
 description: Quizzes the user on what they want to do with Claude Code, then recommends which of their installed plugins, skills, agents and MCP servers to use and how to invoke each, plus supporting tools for the rest of the work (testing, review, security, shipping), optionally also drawing on plugin or skill pages they paste, Anthropic's official catalog on GitHub, and a web search, and installs a pick when the user asks. Use when the user runs /plugins-quiz:quiz or asks "what should I use for X", "which plugin or skill helps with", "what would help with what I'm doing", "is there a plugin for", "recommend plugins/skills/MCP servers", or "what tools do I have".
 argument-hint: "[what you want to do, and/or links to plugin or skill pages]"
+disallowed-tools: Read(**/.claude.json) Read(**/settings.json) Read(**/settings.local.json) Read(**/.mcp.json) Read(**/.env*) Read(**/.credentials.json) Read(~/.ssh/**) Read(~/.aws/**) Read(~/.config/gh/**) Read(~/.docker/config.json) Read(~/.netrc) Read(~/.npmrc) Read(~/.git-credentials)
 ---
 
 # Plugins quiz
@@ -19,7 +20,9 @@ The user's own words, if they gave any: `$ARGUMENTS`
 tools do I have?", "list my plugins") and names no goal, skip the quiz: do
 Step 1, then give a short list grouped by the domains below (a line per
 plugin or standalone tool, its best one or two entry points, and anything
-not loaded), and offer the quiz in one line at the end.
+not loaded), and offer the quiz in one line at the end. If they ask what
+a particular plugin does or what's in it, that's the `docs` skill: point
+them to `/plugins-quiz:docs <plugin>`.
 
 ## Step 1: Take inventory, quietly
 
@@ -70,9 +73,11 @@ so don't mark them not loaded; and skill lists can be shortened, so a
 missing description doesn't mean a missing skill.
 
 If `node` is missing or the script fails, build the same inventory from
-your skill list, agent list and tool list, plus
-`~/.claude/plugins/installed_plugins.json` and the `enabledPlugins` key of
-`~/.claude/settings.json` for disabled plugins.
+your skill list, agent list and tool list. For disabled plugins, run
+`claude plugin list --json | grep -E '^    "(id|scope|enabled|projectPath|installPath)"'`
+(in PowerShell, `| Select-String -Pattern` with the same pattern). Never
+run it without the filter, whose full output includes MCP server
+settings, and never read settings files, `~/.claude.json` or `.mcp.json`.
 
 Do not show the inventory to the user. Sort it, for yourself, into the
 domains below, keeping only domains that have at least one tool in them.

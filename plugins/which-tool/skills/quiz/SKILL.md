@@ -2,6 +2,7 @@
 name: quiz
 description: Quizzes the user on what they want to do with Claude Code, then recommends which of their installed plugins, skills, agents and MCP servers to use and how to invoke each, plus supporting tools for the rest of the work (testing, review, security, shipping), and turns on a disabled plugin when the user asks. Use when the user runs /which-tool:quiz or asks "what should I use for X", "which plugin or skill helps with", "what would help with what I'm doing", "which of my tools", "recommend from my plugins/skills/MCP servers", or "what tools do I have".
 argument-hint: "[what you want to do]"
+disallowed-tools: Read(**/.claude.json) Read(**/settings.json) Read(**/settings.local.json) Read(**/.mcp.json) Read(**/.env*) Read(**/.credentials.json) Read(~/.ssh/**) Read(~/.aws/**) Read(~/.config/gh/**) Read(~/.docker/config.json) Read(~/.netrc) Read(~/.npmrc) Read(~/.git-credentials)
 ---
 
 # Which tool
@@ -17,7 +18,9 @@ The user's own words, if they gave any: `$ARGUMENTS`
 tools do I have?", "list my plugins") and names no goal, skip the quiz: do
 Step 1, then give a short list grouped by the domains below (a line per
 plugin or standalone tool, its best one or two entry points, and anything
-not loaded), and offer the quiz in one line at the end.
+not loaded), and offer the quiz in one line at the end. If they ask what
+a particular plugin does or what's in it, that's the `docs` skill: point
+them to `/which-tool:docs <plugin>`.
 
 ## Step 1: Take inventory, quietly
 

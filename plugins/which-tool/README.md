@@ -32,6 +32,29 @@ decide what to fix next.
 Or just ask "which of my tools should I use to review this PR?" and Claude
 picks the skill up on its own.
 
+### Look up a plugin
+
+```
+/which-tool:docs
+/which-tool:docs superpowers
+```
+
+With no name, you get one line per plugin in the project, turned-off ones
+included: what's inside (skills, commands, agents, hooks, MCP server), what
+it's for, and where to start. With a name, you get what the plugin is for,
+a table of each part with what it does and how to use it, what runs on its
+own, where its README and homepage are, and how to turn it on if it's off.
+It answers in the chat and writes no files. Or just ask "does superpowers
+have an MCP server?"
+
+While it runs, Claude Code itself, not just the skill's instructions, keeps
+Claude from using a shell or reading the files that hold your keys
+(`~/.claude.json`, settings files, `.mcp.json`, `.env` files, SSH and cloud
+credentials). The list of plugins is made before Claude sees the skill, by
+one fixed command that takes no input, so nothing you or a plugin's text
+could slip in reaches a shell. The block covers the turn the skill runs in;
+follow-up questions after it go by the skill's instructions.
+
 How it works:
 
 1. **Inventory.** Claude starts from what's loaded in your session: skills,
@@ -65,10 +88,13 @@ How it works:
 - **Runs** `claude plugin list --json`, filtered, and `claude plugin enable`
   only when you ask it to turn a plugin on. Nothing runs on its own.
 - **Reads** what's in your session, the descriptions in installed plugins'
-  skill, command and agent files, your own skill, command and agent folders,
+  skill, command and agent files, and, when you look one up, its README,
+  hooks file and manifest links, your own skill, command and agent folders,
   the file names at the top of your current folder, and the dependency names
   in its `package.json`. It's told never to read the config files that
-  hold secrets (`~/.claude.json`, settings files, `.mcp.json`, `.env`).
+  hold secrets (`~/.claude.json`, settings files, `.mcp.json`, `.env`), and
+  in the turn a skill runs, Claude Code itself blocks those reads. The docs
+  skill also gets no shell.
 - **Fetches** nothing, and **sends** nothing.
 
 See [PRIVACY.md](PRIVACY.md).

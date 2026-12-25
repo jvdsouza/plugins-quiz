@@ -44,6 +44,29 @@ decide what to fix next.
 Or just ask "what should I use to review this PR?" and Claude picks the skill
 up on its own.
 
+### Look up a plugin
+
+```
+/plugins-quiz:docs
+/plugins-quiz:docs superpowers
+```
+
+With no name, you get one line per plugin in the project, turned-off ones
+included: what's inside (skills, commands, agents, hooks, MCP server), what
+it's for, and where to start. With a name, you get what the plugin is for,
+a table of each part with what it does and how to use it, what runs on its
+own, where its README and homepage are, and how to turn it on if it's off.
+It answers in the chat and writes no files. Or just ask "does superpowers
+have an MCP server?"
+
+While it runs, Claude Code itself, not just the skill's instructions, keeps
+Claude from using a shell or reading the files that hold your keys
+(`~/.claude.json`, settings files, `.mcp.json`, `.env` files, SSH and cloud
+credentials). The list of plugins is made before Claude sees the skill, by a
+command that takes no input, so nothing you or a plugin's text could slip in
+reaches a shell. The block covers the turn the skill runs in; follow-up
+questions after it go by the skill's instructions.
+
 How it works:
 
 1. **Inventory.** `skills/quiz/scripts/inventory.mjs` reads
@@ -105,12 +128,17 @@ host or command name only.
 ## What it runs, reads and sends
 
 - **Runs** three Node scripts from `skills/quiz/scripts/`, only when the quiz
-  is used. Nothing runs on its own: there are no hooks, MCP servers or
-  background tasks.
+  or docs skill is used. Nothing runs on its own: there are no hooks, MCP
+  servers or background tasks.
 - **Reads** Claude Code's own config to list your tools:
   `~/.claude/plugins/installed_plugins.json`, your settings files,
   `~/.claude.json`, `.mcp.json`, and the skill, command and agent folders.
-  It never reads or prints secret values, and it writes nothing.
+  When you look up a plugin, it also reads that plugin's README, hooks file
+  and skill descriptions, and the homepage and repo in its manifest. It never
+  reads or prints secret values, and it writes nothing. Both skills are
+  blocked by Claude Code from reading files that hold keys (`~/.claude.json`,
+  settings files, `.mcp.json`, `.env` files, SSH and cloud credentials) in
+  the turn they run; the docs skill also gets no shell.
 - **Fetches**, only when you choose Anthropic's catalog or paste GitHub links:
   public files from `raw.githubusercontent.com` and `api.github.com`,
   without signing in. No token or other secret is read or sent. If you choose
@@ -147,6 +175,7 @@ Run the inventory on its own to see what the quiz works from (needs Node 18+):
 node skills/quiz/scripts/inventory.mjs            # readable list
 node skills/quiz/scripts/inventory.mjs --json     # structured
 node skills/quiz/scripts/inventory.mjs --cwd ../some-project
+node skills/quiz/scripts/inventory.mjs --docs   # plugins only, with where their docs are
 
 node skills/quiz/scripts/sources.mjs --anthropic --match "pdf slides"
 node skills/quiz/scripts/sources.mjs owner/repo https://github.com/owner/repo/tree/main/skills/x
@@ -162,6 +191,7 @@ an hour without sign-in; past that it says so and asks you to try later.
 .claude-plugin/plugin.json        plugin manifest
 .claude-plugin/marketplace.json   lets this repo be added as a marketplace
 skills/quiz/SKILL.md              the quiz and recommendation flow
+skills/docs/SKILL.md              plain-words docs for each installed plugin
 skills/quiz/scripts/inventory.mjs dependency-free inventory scanner
 skills/quiz/scripts/sources.mjs   reads GitHub catalogs, plugins and skills
 skills/quiz/scripts/feedback.mjs  builds the optional feedback link (sends nothing)

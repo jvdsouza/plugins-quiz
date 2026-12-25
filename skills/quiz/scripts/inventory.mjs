@@ -3,7 +3,14 @@
 // commands, agents, MCP and LSP servers inside them), standalone skills,
 // commands and agents, and configured MCP servers.
 //
-// Usage: node inventory.mjs [--cwd <dir>] [--json] [--max-desc <n>]
+// Usage: node inventory.mjs [--cwd <dir>] [--json] [--max-desc <n>] [--docs]
+//
+// --docs prints only the plugins, with longer descriptions and where each
+// one's docs are: its README and hooks file (only if they really sit inside the
+// install folder, not links out of it), and the manifest's homepage and
+// repository (web links only). It takes no plugin name on purpose: the docs
+// skill runs it before Claude sees the skill, so nothing typed by the user or
+// Claude ever reaches a shell.
 //
 // Never prints secrets: MCP servers are reported by name, transport and host or
 // command name only, never env, headers, args or full URLs.
@@ -11,7 +18,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { appliesIn, asArray, claudeConfig, frontmatter, installedPluginEntries, isDir, listDir, normPath, readJson, readText } from "./lib.mjs";
+import { appliesIn, asArray, claudeConfig, frontmatter, installedPluginEntries, isDir, isObj, isWithin, listDir, normPath, readJson, readText } from "./lib.mjs";
 
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
@@ -25,7 +32,8 @@ if (!fs.existsSync(CWD) || !fs.statSync(CWD).isDirectory()) {
   process.stderr.write(`inventory: --cwd is not a folder: ${CWD}\n`);
   process.exit(1);
 }
-const MAX_DESC = Number(opt("--max-desc", 220));
+const DOCS = flag("--docs");
+const MAX_DESC = Number(opt("--max-desc", DOCS ? 600 : 220));
 const HOME = os.homedir();
 const { dir: CLAUDE_DIR, json: CLAUDE_JSON } = claudeConfig();
 
@@ -35,6 +43,22 @@ const oneLine = (s) => (s || "").replace(/\s+/g, " ").trim();
 const clip = (s) => {
   const t = oneLine(s);
   return t.length > MAX_DESC ? t.slice(0, MAX_DESC - 1).trimEnd() + "…" : t;
+};
+// A file that really sits inside the plugin folder: not missing, not a folder,
+// and not a link that points somewhere else, such as a config file with keys.
+const ownFile = (root, file) => {
+  try {
+    const real = fs.realpathSync(file);
+    return fs.statSync(real).isFile() && isWithin(real, fs.realpathSync(root)) ? file : undefined;
+  } catch {
+    return undefined;
+  }
+};
+// A manifest link, kept only if it's a plain web address. "git+https://..." is
+// shown as "https://...".
+const webLink = (v) => {
+  const u = typeof v === "string" ? v.trim().replace(/^git\+/, "") : "";
+  return /^https?:\/\/\S+$/i.test(u) ? u.slice(0, 200) : undefined;
 };
 const PLATFORM = { win32: "Windows", darwin: "macOS", linux: "Linux" }[process.platform] || process.platform;
 // Tools whose full description points at Apple-only tooling. Checked on the
@@ -208,6 +232,16 @@ function scanPlugin(id, entry, enabledPlugins) {
   const lsp = servers("lspServers", ".lsp.json");
   const hasHooks = Boolean(manifest.hooks || decl.hooks || fs.existsSync(path.join(root, "hooks", "hooks.json")));
 
+  const readme = listDir(root)
+    .filter((e) => /^readme(\.(md|markdown|txt))?$/i.test(e.name))
+    .map((e) => ownFile(root, path.join(root, e.name)))
+    .find(Boolean);
+  const hooksFile =
+    [typeof manifest.hooks === "string" && rel(manifest.hooks), path.join(root, "hooks", "hooks.json")]
+      .filter(Boolean)
+      .map((p) => ownFile(root, p))
+      .find(Boolean) || (isObj(manifest.hooks) ? ownFile(root, path.join(root, ".claude-plugin", "plugin.json")) : undefined);
+  const repo = manifest.repository;
   const state = enabledPlugins[id] === true ? "enabled" : enabledPlugins[id] === false ? "disabled" : "not enabled here";
   return {
     id,
@@ -216,6 +250,11 @@ function scanPlugin(id, entry, enabledPlugins) {
     version: [manifest.version, entry.version].find((v) => v && v !== "unknown"),
     state,
     description: clip(manifest.description || ""),
+    installPath: root,
+    readme,
+    hooksFile,
+    homepage: webLink(manifest.homepage),
+    repository: webLink(isObj(repo) ? repo.url : repo),
     skills: withInvoke(scanSkills(skillDirs), `/${name}:`),
     commands: withInvoke(scanMarkdownDir(commandDirs), `/${name}:`),
     agents: withInvoke(scanMarkdownDir(agentDirs, { recursive: false }), `${name}:`),
@@ -315,7 +354,9 @@ function renderText({ cwd, platform, project, plugins, skills, commands, agents,
       x.userInvocable === false && "Claude-only: not in the / menu, ask for it in words",
       x.needsMac && `may need a Mac: this machine runs ${platform}`,
     ].filter(Boolean);
-    line(`- ${kind} \`${x.invoke || x.name}\`${extra.length ? ` (${extra.join("; ")})` : ""}: ${x.description || "(no description)"}`);
+    // With --docs, names only: the docs skill reads one plugin's descriptions itself.
+    const desc = DOCS ? "" : `: ${x.description || "(no description)"}`;
+    line(`- ${kind} \`${x.invoke || x.name}\`${extra.length ? ` (${extra.join("; ")})` : ""}${desc}`);
   };
 
   line(`# Claude Code inventory for ${cwd}`);
@@ -334,6 +375,13 @@ function renderText({ cwd, platform, project, plugins, skills, commands, agents,
       line();
       line(`### ${p.id} [${p.state}, ${p.scope}${p.version ? `, v${p.version}` : ""}]`);
       if (p.description) line(p.description);
+      if (DOCS) {
+        line(`- folder: ${p.installPath}`);
+        line(`- readme: ${p.readme || "none in the install folder"}`);
+        if (p.hooksFile) line(`- hooks file: ${p.hooksFile}`);
+        if (p.homepage) line(`- homepage: ${p.homepage}`);
+        if (p.repository) line(`- repo: ${p.repository}`);
+      }
       p.skills.forEach((s) => item("skill", s));
       p.commands.forEach((c) => item("command", c));
       p.agents.forEach((a) => item("agent", a));
@@ -344,6 +392,7 @@ function renderText({ cwd, platform, project, plugins, skills, commands, agents,
     line();
   }
 
+  if (DOCS) return out.join("\n") + "\n";
   for (const [kind, list] of [["skill", skills], ["command", commands], ["agent", agents]]) {
     if (!list.length) continue;
     line(`## Standalone ${kind}s`);
@@ -361,4 +410,8 @@ function renderText({ cwd, platform, project, plugins, skills, commands, agents,
   return out.join("\n") + "\n";
 }
 
-process.stdout.write(flag("--json") ? JSON.stringify(result, null, 2) + "\n" : renderText(result));
+if (DOCS && flag("--json")) {
+  process.stdout.write(JSON.stringify({ cwd: CWD, platform: PLATFORM, plugins }, null, 2) + "\n");
+} else {
+  process.stdout.write(flag("--json") ? JSON.stringify(result, null, 2) + "\n" : renderText(result));
+}
