@@ -51,7 +51,7 @@ Or just ask Claude "what should I use to review this PR?" and it runs the
 quiz on its own.
 
 1. **Questions.** A pane opens beside the chat with up to three short rounds
-   of questions, one per page. Pick an answer with a click or its number key,
+   of questions, one per page. Pick an answer with its number key or a click,
    or type your own in the Other field, then press Next. If Claude can already
    tell what you're working on, the first question just confirms it.
 2. **Your game plan.** Claude writes up the tools that fit in the chat: what
@@ -70,13 +70,14 @@ quiz on its own.
      [ ] + 5. /sentry-skills:gha-security-review     (not installed)
    Marketing
      [ ] + 4. /sentry-skills:blog-writing-guide      Launch post
-   [ Done: 2 picked ]  [ Tick all shown ]
+   [ Done: 2 picked (d) ]  [ Tick all shown (a) ]
    ```
 
    - `*` items are recommended and start ticked; `+` items are also helpful
      and start unticked.
    - **Search** filters by tool name and description; **Function** filters
-     the groups (type "sec" or "market").
+     the groups (type "sec" or "market"). Tab takes you to them, and Enter
+     back to the list.
    - Keys 1-9 tick the tool with that number, `a` ticks everything shown,
      `d` is Done, and Esc closes the pane without choosing.
 4. **Claude acts on your ticks.** It starts the first ready tool, gives the
@@ -109,20 +110,25 @@ superpowers do?", "does qmd have an MCP server?"
 ### Where the panes work
 
 The panes open in Claude Code in a terminal, in the desktop app, and in the
-VS Code extension (2.1.299 or later, where you click instead of using keys).
+VS Code extension, where you click instead of using keys. In a terminal, each
+button shows the key that presses it, Tab moves to the next button or field,
+and Enter presses the one you're on. Clicking works there only in
+[fullscreen mode](https://code.claude.com/docs/en/fullscreen).
 
-In a terminal, the quiz's pane needs a window at least 144 columns wide,
-because Claude Code doesn't let a plugin open a pane on its own in a smaller
-one. In a narrower window the quiz asks in the chat instead, and you reply
-with numbers. The docs pane opens at any width.
+Typing `/which-tool:quiz` or `/which-tool:docs` opens its pane in a terminal
+of any width. When Claude starts the quiz on its own, the window has to be at
+least 144 columns wide, or 110 once you've opened the quiz yourself, because
+Claude Code keeps panes you didn't ask for out of small windows. In a narrower
+one the quiz asks in the chat instead, and you reply with numbers.
 
 Elsewhere (the mobile app, `claude -p`, other hosts), both work in the chat.
 
 ## Installation
 
-You need Claude Code 2.1.287 or later (2.1.286 in the desktop app), because
-which-tool is a mod, and Node 18 or later for the quiz's scripts. It's tested
-on Claude Code 2.1.358; `claude --version` shows yours.
+You need Claude Code 2.1.337 or later, because older versions can't draw
+which-tool's panes, and Node 18 or later for the quiz's scripts. It's tested
+on Claude Code 2.1.358. `claude --version` shows yours, and `claude update`
+gets the latest.
 
 From a terminal:
 

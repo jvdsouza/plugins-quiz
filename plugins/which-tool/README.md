@@ -45,7 +45,7 @@ Or just ask "what should I use to review this PR?" and Claude picks the skill
 up on its own.
 
 The questions open in a pane beside the chat, one per page: pick an answer
-with a click or its number, or type your own in the Other field, then Next.
+with its number or a click, or type your own in the Other field, then Next.
 When Claude has worked out your tools, the same pane shows the checklist:
 
 ```
@@ -59,25 +59,28 @@ Security
   [ ] + 5. /sentry-skills:gha-security-review     (not installed)
 Marketing
   [ ] + 4. /sentry-skills:blog-writing-guide      Launch post
-[ Done: 2 picked ]  [ Tick all shown ]
+[ Done: 2 picked (d) ]  [ Tick all shown (a) ]
 ```
 
 Tools are grouped by business function. The recommended ones (`*`) start
 ticked, and the also-helpful ones (`+`) don't. **Search** filters by tool
-name and description, and **Function** filters the groups ("sec", "market").
-Ticks you made stay when a filter hides a row. Press Done (`d`), and Claude
-installs any that are missing, gives you the command to turn on any that are
-off, and starts the first one that's ready. Esc closes the pane, and Claude
-asks in the chat instead. The full write-up, with how to use each tool and a
-prompt to try, is in the chat too.
+name and description, and **Function** filters the groups ("sec", "market"):
+Tab takes you to them, and Enter back to the list. Ticks you made stay when a
+filter hides a row. Press Done (`d`), and Claude installs any that are
+missing, gives you the command to turn on any that are off, and starts the
+first one that's ready. Esc closes the pane, and Claude asks in the chat
+instead. The full write-up, with how to use each tool and a prompt to try, is
+in the chat too.
 
-The panes open in a terminal, the desktop app and the VS Code extension
-(2.1.299 or later, where you click instead of using keys). In a terminal, the
-quiz's pane needs a window at least 144 columns wide, because Claude Code
-doesn't let a plugin open a pane on its own in a smaller one; the docs pane
-opens at any width. Where the quiz's pane can't open (a narrower window, the
-mobile app, `claude -p`, other hosts), it asks in Claude Code's question
-dialog or the chat, and you reply with numbers.
+The panes open in a terminal, where each button shows its key, in the desktop
+app, and in the VS Code extension, where you click instead. Typing
+`/which-tool:quiz` or `/which-tool:docs` opens its pane in a terminal of any
+width. When Claude starts the quiz on its own, the window has to be at least
+144 columns wide, or 110 once you've opened the quiz yourself, because Claude
+Code keeps panes you didn't ask for out of small windows. Where the quiz's
+pane can't open (a narrower window, the mobile app, `claude -p`, other hosts),
+it asks in Claude Code's question dialog or the chat, and you reply with
+numbers.
 
 ### Look up a plugin
 
@@ -194,9 +197,9 @@ claude plugin marketplace add jvdsouza/plugins-quiz
 claude plugin install which-tool@plugins-quiz
 ```
 
-Then restart Claude Code. It's a mod, so it needs Claude Code 2.1.287 or
-later (2.1.286 in the desktop app), plus Node 18 or later for the quiz's
-scripts. Because it ships code, it isn't in Anthropic's plugin directory.
+Then restart Claude Code. It needs Claude Code 2.1.337 or later, because older
+versions can't draw its panes, plus Node 18 or later for the quiz's scripts.
+Because it ships code, it isn't in Anthropic's plugin directory.
 
 To update later, fetch the latest catalog, update, then restart Claude Code:
 

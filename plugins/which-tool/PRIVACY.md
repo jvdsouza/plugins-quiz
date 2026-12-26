@@ -2,7 +2,7 @@
 
 which-tool collects no data. It has no server, no analytics and no
 tracking, and it sends nothing about you, your machine or your quiz answers
-to anyone, including its maker.
+to its maker. Your answers go to Claude, like anything else you tell it.
 
 **What it reads.** To list your tools, the quiz's script reads Claude Code's
 own config files (installed plugins, settings, `~/.claude.json`, `.mcp.json`,
@@ -27,12 +27,15 @@ description, parts and the start of its README to your own model provider
 your machine. Nothing else in the panes uses a model or the network, and
 they write no files.
 
-**What it fetches.** Only when you choose Anthropic's catalog or paste GitHub
-links, it downloads public files from GitHub (`raw.githubusercontent.com` and
-`api.github.com`), without signing in. GitHub sees an ordinary request from
-your network, as it does when you browse a repo, under
+**What it fetches.** Only when you ask the quiz to look beyond what you have
+installed (Anthropic's catalog, the web or links you paste), it downloads
+public files from GitHub (`raw.githubusercontent.com` and `api.github.com`),
+without signing in. GitHub sees an ordinary request from your network, as it
+does when you browse a repo, under
 [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
-When you choose the web, Claude's own search and fetch tools are used.
+If you choose the web, Claude also searches it with its own search tool, using
+a few words about your task, such as the framework you're working with. Pages
+that aren't on GitHub are read with Claude's own fetch tool.
 
 **Feedback.** At the end of a quiz it can show a link to a pre-filled feedback
 form on this repo's GitHub issues. Tools from plugins outside Anthropic's
