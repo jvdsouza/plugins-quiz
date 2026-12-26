@@ -1,8 +1,11 @@
 {
   "name": "which-tool",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A short quiz, in a pane beside the chat, about what you want to do with Claude Code, then a checklist of the plugins, skills, agents and MCP servers that fit, grouped by business function, with recommended ones ticked. Optionally also Anthropic's catalog, the web and links you paste. Plus a docs pane for every installed plugin.",
   "types": "./types/index.d.ts",
+  "engines": {
+    "claude-code": ">=2.1.337"
+  },
   "author": {
     "name": "jvdsouza"
   },
