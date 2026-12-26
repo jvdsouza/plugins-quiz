@@ -25,8 +25,9 @@ server settings):
 Each block of lines is one install, starting at its `"id"`. An install
 applies here if it has no `projectPath`, or if its `projectPath` is the
 current folder or a folder above it. Ignore the rest; a plugin can appear
-more than once with different scopes. `"enabled": false` means it's
-disabled at that scope. A `mcpServerNamespace` line means the plugin has
+more than once with different scopes. `"enabled"` says whether it's on in
+the current folder only, so read it only for installs that apply here: for
+one that doesn't, it says nothing about whether it's on in its own project. A `mcpServerNamespace` line means the plugin has
 an MCP server. Ids ending in `@builtin` are parts of Claude Code itself:
 leave them out.
 
@@ -57,7 +58,8 @@ it looks wrong.
 If the user named a plugin, match it against the ids that apply here and
 the names before the `@`. If several match, ask which one they mean. If
 none match, list the ones that apply here and ask. If it's installed only
-for another project, say so.
+for another project, say so and name the project, but don't say whether
+it's on or off there: the list can't tell from here.
 
 ## What's inside a plugin
 

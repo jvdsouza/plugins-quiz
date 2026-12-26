@@ -62,7 +62,7 @@ const safePath = (s) => typeof s === "string" && SAFE_PATH.test(s) && !s.split("
 const UNSAFE_INSTALL = { note: "no install command: the name has unusual characters; check the source by hand" };
 
 async function fetchGithub(url, { json = false, api = false } = {}) {
-  const headers = { "User-Agent": "plugins-quiz" };
+  const headers = { "User-Agent": "which-tool" };
   if (api) headers.Accept = "application/vnd.github+json";
   try {
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });

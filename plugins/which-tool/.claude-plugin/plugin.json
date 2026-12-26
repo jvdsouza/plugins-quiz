@@ -1,7 +1,8 @@
 {
   "name": "which-tool",
-  "version": "0.2.0",
-  "description": "A short quiz about what you want to do with Claude Code, then recommendations from the plugins, skills, agents and MCP servers you already have, including ones that are turned off, with how to use each. Plus plain-words docs for each installed plugin.",
+  "version": "0.3.0",
+  "description": "A short quiz, in a pane beside the chat, about what you want to do with Claude Code, then a checklist of the plugins, skills, agents and MCP servers that fit, grouped by business function, with recommended ones ticked. Optionally also Anthropic's catalog, the web and links you paste. Plus a docs pane for every installed plugin.",
+  "types": "./types/index.d.ts",
   "author": {
     "name": "jvdsouza"
   },
@@ -16,6 +17,9 @@
     "plugins",
     "skills",
     "mcp",
-    "onboarding"
+    "onboarding",
+    "pane",
+    "checklist",
+    "docs"
   ]
 }

@@ -1,27 +1,15 @@
 {
   "name": "plugins-quiz",
-  "description": "Discover which Claude Code plugins, skills and MCP servers fit what you want to do: from what you have installed, Anthropic's catalog, the web or links you paste.",
+  "description": "which-tool: find the Claude Code plugins, skills and MCP servers that fit what you want to do, from what you have installed, Anthropic's catalog, the web or links you paste.",
   "owner": {
     "name": "jvdsouza"
   },
   "plugins": [
     {
-      "name": "plugins-quiz",
-      "source": "./",
-      "description": "A short quiz about what you want to do with Claude Code, then recommendations from the plugins, skills, agents and MCP servers you have installed, and optionally from Anthropic's official catalog, the web and links you paste.",
-      "version": "0.4.0"
-    },
-    {
       "name": "which-tool",
       "source": "./plugins/which-tool",
-      "description": "The Markdown-only edition: a short quiz, then recommendations from the plugins, skills, agents and MCP servers you already have, including ones that are turned off. No scripts, and it looks only at what you have.",
-      "version": "0.2.0"
-    },
-    {
-      "name": "plugin-shelf",
-      "source": "./plugins/plugin-shelf",
-      "description": "A pane, toggled with /shelf, that shows every installed plugin, what's inside it and how to use each part, plus a checklist picker the quiz uses so you can choose any number of recommendations. A mod: it runs code inside Claude Code.",
-      "version": "0.1.0"
+      "description": "A short quiz, in a pane beside the chat, about what you want to do with Claude Code, then a checklist of the plugins, skills, agents and MCP servers that fit, grouped by business function, with recommended ones ticked. Optionally also Anthropic's catalog, the web and links you paste. Plus a docs pane for every installed plugin.",
+      "version": "0.3.0"
     }
   ]
 }

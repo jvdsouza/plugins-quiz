@@ -47,20 +47,28 @@ const LIST = [
 ]
 
 const PANE = {
-  plugin: 'plugin-shelf',
+  plugin: 'which-tool',
   component: 'Pane',
-  requestId: 'plugin-shelf',
+  requestId: 'which-tool-docs',
   surface: 'terminal',
-  props: { title: 'Plugin shelf', isFocused: true, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
+  props: { title: 'Plugin docs', isFocused: true, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
 } as const
 
 const norm = (p: string) => p.replace(/\\/g, '/')
 
-function fakeEngine(on: Parameters<Parameters<typeof test>[1]>[1], asked: { prompt?: string; system?: string }) {
+type On = Parameters<Parameters<typeof test>[1]>[1]
+
+function fakeEngine(on: On, asked: { prompt?: string; system?: string; isPlaced?: boolean; skillRan?: string }) {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('command.register', () => ({ value: { command: 'shelf' } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__which-tool__${e.name}` } }) as never)
   on('ui.panes', () => ({ value: [] }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.open', () => ({ value: asked.isPlaced === false ? { isPlaced: false, reason: 'no-surface' } : { isPlaced: true } }) as never)
+  on('ui.close', () => ({ value: undefined }) as never)
+  // The docs skill, beneath the plugin: what runs when the pane can't open.
+  on('command.run', (_, e) => {
+    asked.skillRan = e.args
+    return { text: 'the docs skill ran' }
+  })
   on('env.get', () => ({ value: undefined }))
   on('session.root', () => ({ value: 'C:/work/proj' }))
   on('store.get', () => ({ value: undefined }))
@@ -102,7 +110,7 @@ test('lists what applies here, and shows a plugin safely', async ($, on) => {
   const asked: { prompt?: string; system?: string } = {}
   fakeEngine(on, asked)
   await $.session.start({ cwd: 'C:/work/proj', surface: 'terminal', isInteractive: true })
-  await $.command.run({ command: 'shelf' })
+  await $.command.run({ command: 'which-tool:docs' })
 
   const ui = await $.ui.mount(PANE)
   // The list: demo and off apply here; another project's install and built-ins don't.
@@ -143,9 +151,41 @@ test('lists what applies here, and shows a plugin safely', async ($, on) => {
 test('a turned-off plugin shows how to turn it on', async ($, on) => {
   fakeEngine(on, {})
   await $.session.start({ cwd: 'C:/work/proj', surface: 'terminal', isInteractive: true })
-  await $.command.run({ command: 'shelf', args: 'off' })
+  await $.command.run({ command: 'which-tool:docs', args: 'off' })
   const ui = await $.ui.mount(PANE)
   const text = await settle(() => ui.find({ type: 'Text', text: /To turn it on/ }))
   expect(text?.text).toContain('claude plugin enable off@m --scope user')
   await ui.unmount()
+})
+
+test('search narrows the list and a plugin\'s parts', async ($, on) => {
+  const asked: { prompt?: string; system?: string; skillRan?: string } = {}
+  fakeEngine(on, asked)
+  await $.session.start({ cwd: 'C:/work/proj', surface: 'terminal', isInteractive: true })
+  const r = await $.command.run({ command: 'which-tool:docs' })
+  expect(r.text).toContain('Plugin docs opened')
+  expect(asked.skillRan).toBeUndefined()
+
+  const ui = await $.ui.mount(PANE)
+  await settle(() => ui.find({ key: 'p-demo@m' }))
+  // "helper" is only the name of one of demo's agents.
+  await ui.input({ key: 'docs-search', text: 'helper', kind: 'change' })
+  expect(await ui.find({ key: 'p-demo@m' })).toBeDefined()
+  expect(await ui.find({ key: 'p-off@m' })).toBeUndefined()
+  expect((await ui.find({ type: 'Text', text: /1 of 2 shown/ }))?.text).toContain('1 of 2 shown')
+
+  await ui.press({ key: 'p-demo@m' })
+  const page = (await ui.findAll({})).map(x => x.text).join('\n')
+  expect(page).toContain('demo:helper')
+  expect(page).not.toContain('/demo:alpha')
+  await ui.unmount()
+})
+
+test('where no pane can open, the docs skill answers in the chat', async ($, on) => {
+  const asked: { prompt?: string; system?: string; isPlaced?: boolean; skillRan?: string } = { isPlaced: false }
+  fakeEngine(on, asked)
+  await $.session.start({ cwd: 'C:/work/proj', surface: 'terminal', isInteractive: false })
+  const r = await $.command.run({ command: 'which-tool:docs', args: 'superpowers' })
+  expect(r.text).toBe('the docs skill ran')
+  expect(asked.skillRan).toBe('superpowers')
 })
