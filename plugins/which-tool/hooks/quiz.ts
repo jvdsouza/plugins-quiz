@@ -3,7 +3,7 @@
 // grouped by business function, where the person ticks any number. Between
 // steps the pane stays up saying Claude is at work.
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, ToolCallResult, UiOpenResult } from 'claude-code'
+import type { EngineInterface, ToolCallResult } from 'claude-code'
 
 import type { AskQuestion, PickItem, PickMark, Quiz } from '../types'
 
@@ -158,25 +158,41 @@ async function isBusy($: EngineInterface) {
   return (q.step === 'asking' || q.step === 'picking') && (await isPaneOpen($))
 }
 
+/** Rows these texts take in an 80-column terminal, about 60 letters each. In a wider one the pane shrinks to fit. */
+const rowsOf = (texts: string[]) => texts.reduce((n, x) => n + Math.ceil(x.length / 60), 0)
+
 /**
- * Opens the pane and waits until it closes. An open on a pane already up
- * (Claude at work) may only retitle it and answer at once; then it is closed
- * and opened afresh, which blinks once.
+ * Opens the pane, or takes over the one already up, and waits until it closes.
+ * Above the prompt it would get a third of the window; `rows` asks for more.
  */
-async function openAndWait($: EngineInterface, title: string): Promise<UiOpenResult> {
-  const wasOpen = await isPaneOpen($)
-  const shown = await $.ui.open({ id: QUIZ_PANE, title, focus: true, closeOnEscape: true, wait: true })
-  if (wasOpen && shown.isPlaced && shown.origin === undefined && (await isPaneOpen($))) {
-    await $.ui.close({ id: QUIZ_PANE })
-    return $.ui.open({ id: QUIZ_PANE, title, focus: true, closeOnEscape: true, wait: true })
-  }
-  return shown
+function openAndWait($: EngineInterface, title: string, rows: number) {
+  return $.ui.open({ id: QUIZ_PANE, title, focus: true, closeOnEscape: true, wait: true, rows })
 }
 
 async function giveUp($: EngineInterface) {
   await update($, quiz, () => IDLE)
   if (await isPaneOpen($)) await $.ui.close({ id: QUIZ_PANE }).catch(() => undefined)
 }
+
+/**
+ * Opens the pane saying Claude is at work; the quiz's tools then use it. Only
+ * for the person's own command or press: what they open shows in a terminal of
+ * any width, while a pane a tool call opens needs 144 columns.
+ */
+async function showWorking($: EngineInterface, title: string) {
+  await update($, quiz, (): Quiz => ({ ...IDLE, step: 'working', title }))
+  const opened = await $.ui.open({ id: QUIZ_PANE, title: 'Which tool', closeOnEscape: true, rows: 3 })
+  if (!opened.isPlaced) await giveUp($)
+}
+
+/** The person typed /which-tool:quiz. */
+export function startQuiz($: EngineInterface) {
+  return showWorking($, 'Claude is looking at your tools…')
+}
+
+// The press that submits a round closes the pane and brings it back. The
+// round's answers wait for that: Claude may ask for the checklist at once.
+let reopened: Promise<unknown> = Promise.resolve()
 
 /** Serves `ask`: one round of questions; answers come back as words. */
 export async function runAsk($: EngineInterface, input: unknown): Promise<ToolCallResult> {
@@ -186,7 +202,9 @@ export async function runAsk($: EngineInterface, input: unknown): Promise<ToolCa
 
   await update($, quiz, (): Quiz => ({ ...IDLE, step: 'asking', title: req.title, questions: req.questions }))
   try {
-    const shown = await openAndWait($, req.title)
+    // The longest page, and the lines every page has: its number, how many to choose, Other and the buttons.
+    const rows = 4 + Math.max(...req.questions.map(x => rowsOf([x.question, ...x.options.map(o => `${o.label} ${o.description}`)])))
+    const shown = await openAndWait($, req.title, rows)
     if (!shown.isPlaced) {
       await giveUp($)
       return say(`The question pane can't open here (${shown.reason}). Ask with AskUserQuestion or in the chat instead.`, { isOpen: false, reason: shown.reason })
@@ -196,9 +214,7 @@ export async function runAsk($: EngineInterface, input: unknown): Promise<ToolCa
       await giveUp($)
       return say('The person closed the questions without answering. Ask them in the chat instead, or stop if they said so.', { isClosed: true })
     }
-    // Keep the pane up while Claude works on the next step.
-    await update($, quiz, (): Quiz => ({ ...IDLE, step: 'working', title: req.title }))
-    await $.ui.open({ id: QUIZ_PANE, title: 'Finding your tools', closeOnEscape: true }).catch(() => undefined)
+    await reopened.catch(() => undefined)
     const text = answers
       .map(a => `${a.header}: ${a.chosen.join(', ') || 'nothing chosen'}${a.other ? `; in their own words: "${a.other}"` : ''}`)
       .join('\n')
@@ -217,7 +233,9 @@ export async function runPick($: EngineInterface, input: unknown): Promise<ToolC
 
   await update($, quiz, (): Quiz => ({ ...IDLE, step: 'picking', title: req.title, items: req.items }))
   try {
-    const shown = await openAndWait($, req.title)
+    // The title (two rows beside the searches), the legend, a line for each function, the tools and the buttons.
+    const rows = 4 + new Set(req.items.map(x => x.group)).size + rowsOf(req.items.map(x => `${x.label} ${x.detail} ${x.note}`))
+    const shown = await openAndWait($, req.title, rows)
     await giveUp($)
     if (!shown.isPlaced) {
       return say(`The checklist can't open here (${shown.reason}). Ask the person in the chat instead.`, { isOpen: false, reason: shown.reason })
@@ -262,20 +280,29 @@ export function setOther($: EngineInterface, page: number, text: string) {
 /** A question is answered once an option is chosen or something is typed. */
 export const isAnswered = (x: AskQuestion) => x.chosen.length > 0 || x.other.trim() !== ''
 
-/** Next, or Submit on the last page; does nothing on an unanswered page. */
+/** Shows another page, with the keyboard on its first option: left in a field, the number keys would type. */
+async function turnTo($: EngineInterface, page: number) {
+  await update($, quiz, (q): Quiz => ({ ...q, page }))
+  await $.ui.focus({ requestId: QUIZ_PANE, key: 'o-1' })
+}
+
+/**
+ * Next, or Submit on the last page; does nothing on an unanswered page. Submit
+ * closes the pane, which `runAsk` is waiting for, and brings it back.
+ */
 export async function forward($: EngineInterface) {
   const s = await read($, quiz)
   const x = s.questions[s.page]
   if (s.step !== 'asking' || x === undefined || !isAnswered(x)) return
-  if (s.page < s.questions.length - 1) {
-    await update($, quiz, (q): Quiz => ({ ...q, page: q.page + 1 }))
-    return
-  }
-  await $.ui.close({ id: QUIZ_PANE, value: { chosen: s.questions.map(q => q.chosen), other: s.questions.map(q => q.other) } })
+  if (s.page < s.questions.length - 1) return turnTo($, s.page + 1)
+  const value = { chosen: s.questions.map(q => q.chosen), other: s.questions.map(q => q.other) }
+  reopened = $.ui.close({ id: QUIZ_PANE, value }).then(() => showWorking($, 'Thanks. Claude is finding your tools…'))
+  await reopened
 }
 
-export function back($: EngineInterface) {
-  return update($, quiz, (q): Quiz => ({ ...q, page: Math.max(0, q.page - 1) }))
+export async function back($: EngineInterface) {
+  const { page } = await read($, quiz)
+  if (page > 0) await turnTo($, page - 1)
 }
 
 export function toggleItem($: EngineInterface, i: number) {
@@ -296,6 +323,32 @@ export function setSearch($: EngineInterface, text: string) {
 
 export function setGroupSearch($: EngineInterface, text: string) {
   return update($, quiz, (s): Quiz => ({ ...s, groupSearch: text }))
+}
+
+/**
+ * A search field's words after Enter. The app empties the field then, and
+ * drawing the same words again leaves it empty, so a space at their end, which
+ * the filters ignore, comes or goes.
+ */
+export function keepWords(text: string) {
+  const words = text.trim()
+  return words === '' || words !== text ? words : `${words} `
+}
+
+/** Moves the keyboard from a search field to the first tool shown, where the number keys work. */
+async function goToList($: EngineInterface) {
+  const [first] = shownItems(await read($, quiz))
+  if (first !== undefined) await $.ui.focus({ requestId: QUIZ_PANE, key: `i-${first + 1}` })
+}
+
+export async function enterSearch($: EngineInterface, text: string) {
+  await setSearch($, keepWords(text))
+  await goToList($)
+}
+
+export async function enterGroupSearch($: EngineInterface, text: string) {
+  await setGroupSearch($, keepWords(text))
+  await goToList($)
 }
 
 /** Done: closes the pane, which `runPick` is waiting for. */

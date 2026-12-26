@@ -9,10 +9,13 @@ import {
   back,
   choose,
   closeIfWorking,
+  enterGroupSearch,
+  enterSearch,
   finishPick,
   forward,
   groupsOf,
   isAnswered,
+  keepWords,
   readQuiz,
   runAsk,
   runPick,
@@ -21,6 +24,7 @@ import {
   setSearch,
   setShown,
   shownItems,
+  startQuiz,
   toggleItem,
 } from './quiz'
 import { buildShelf, inside, readmeHead } from './scan'
@@ -121,6 +125,9 @@ async function explain($: EngineInterface, p: PluginInfo) {
   }
 }
 
+/** A terminal doesn't show a button's key, so its label says it; other apps draw it beside. */
+const keyOn = (surface: string) => (k: string) => (surface === 'terminal' ? ` (${k})` : '')
+
 /** The plugin a typed name means: an exact id or name, else part of an id. */
 const match = (plugins: PluginInfo[], q: string) => {
   const t = q.trim().toLowerCase().replace(/^\//, '')
@@ -135,6 +142,28 @@ const hasWords = (q: string, ...fields: string[]) => {
 const partMatches = (q: string, x: Part) => hasWords(q, x.name, x.invoke, x.description)
 const pluginMatches = (q: string, p: PluginInfo) =>
   hasWords(q, p.name, p.id, p.description) || p.parts.some(x => partMatches(q, x))
+
+/** Opens a plugin's page. The keyboard goes along: left alone it lands in the search field, where keys type. */
+async function openPage($: EngineInterface, id: string) {
+  await select($, id)
+  await $.ui.focus({ requestId: DOCS_PANE, key: 'back' })
+}
+
+/** Goes back to the list, at the plugin that was open unless the search hides it. */
+async function leavePage($: EngineInterface, p: PluginInfo) {
+  await select($, '')
+  if (pluginMatches(await read($, docsSearch), p)) await $.ui.focus({ requestId: DOCS_PANE, key: `p-${p.id}` })
+}
+
+/** Enter in the docs search moves the keyboard to the first plugin shown, or to Back in a plugin's page. */
+async function enterDocsSearch($: EngineInterface, text: string) {
+  await setDocsSearch($, keepWords(text))
+  const { plugins } = await read($, shelf)
+  const id = await read($, selected)
+  const first = plugins.find(p => pluginMatches(text, p))
+  const key = plugins.some(p => p.id === id) ? 'back' : first && `p-${first.id}`
+  if (key !== undefined) await $.ui.focus({ requestId: DOCS_PANE, key })
+}
 
 /**
  * /which-tool:docs typed by the person: toggles the docs pane, at a plugin if
@@ -246,6 +275,12 @@ export const register: Register = on => {
     ($, e, next) => next(e),
   )
 
+  // The person typed /which-tool:quiz: the pane opens, and the quiz skill runs.
+  on('command.run', { command: 'which-tool:quiz' }, async ($, e, next) => {
+    await startQuiz($)
+    return next(e)
+  }).catch(($, e, next) => next(e))
+
   // Served at tool.run, behind the permission check, so the person's rules hold.
   on('tool.run', { tool: 'mcp__which-tool__ask' }, ($, e) => runAsk($, e)).catch(() => ({
     deny: 'The question pane failed. Ask with AskUserQuestion or in the chat instead.',
@@ -264,12 +299,13 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: 'which-tool-quiz' }, async ($, e) => {
     const { Box, Text, Button, Input } = $.ui.resolve(e)
     const q = await readQuiz($)
+    const key = keyOn(e.surface)
 
     if (q.step === 'working') {
       return (
         <Box flexDirection="column" gap={1}>
-          <Text bold>Thanks. Claude is finding your tools…</Text>
-          <Text dimColor>This pane updates when it's ready. Esc closes it.</Text>
+          <Text bold>{q.title}</Text>
+          <Text dimColor>This pane updates when it's ready.</Text>
         </Box>
       )
     }
@@ -283,29 +319,29 @@ export const register: Register = on => {
         <Box flexDirection="column">
           <Text dimColor>Question {q.page + 1} of {q.questions.length} · {x.header}</Text>
           <Text bold>{x.question}</Text>
-          <Text dimColor>{x.isMulti ? 'Choose any number.' : 'Choose one.'}{x.allowsOther ? ' Or type your own below.' : ''}</Text>
-          <Box flexDirection="column">
+          <Text dimColor>Choose {x.isMulti ? 'any' : 'one'} of these {x.options.length}.{x.allowsOther ? ' Or type your own below.' : ''}</Text>
+          <Box flexDirection="column" overflowY="scroll">
             {x.options.map((o, i) => (
               <Button key={`o-${i + 1}`} hotkey={i < 9 ? String(i + 1) : undefined} onPress={() => void choose($, q.page, i)}>
-                {mark(i)} {o.label}{o.description !== '' && <Text dimColor> {o.description}</Text>}
+                {mark(i)} {i + 1}. {o.label}{o.description !== '' && <Text dimColor> {o.description}</Text>}
               </Button>
             ))}
           </Box>
           {x.allowsOther && (
             <Input
               key={`other-${q.page}`}
-              label="Other: "
+              label="Other"
               placeholder="your own answer"
               value={x.other}
               submitLabel={isLast ? 'submit' : 'next'}
               onInput={v => void setOther($, q.page, v)}
-              onSubmit={v => void setOther($, q.page, v).then(() => forward($))}
+              onSubmit={v => setOther($, q.page, v).then(() => forward($))}
             />
           )}
           <Box flexDirection="row" gap={2}>
-            {q.page > 0 && <Button key="back" hotkey="b" onPress={() => void back($)}>Back</Button>}
-            <Button key="next" hotkey="n" variant="primary" onPress={() => void forward($)}>
-              {isLast ? 'Submit' : 'Next'}
+            {q.page > 0 && <Button key="back" hotkey="b" onPress={() => back($)}>Back{key('b')}</Button>}
+            <Button key="next" hotkey="n" variant="primary" onPress={() => forward($)}>
+              {isLast ? 'Submit' : 'Next'}{key('n')}
             </Button>
             {!isAnswered(x) && <Text dimColor>Choose an option or type one first.</Text>}
           </Box>
@@ -324,11 +360,11 @@ export const register: Register = on => {
         <Box flexDirection="row" justifyContent="space-between" gap={2}>
           <Text bold>{q.title}</Text>
           <Box flexDirection="row" gap={2}>
-            <Box width={24}>
-              <Input key="group-search" label="Function " placeholder="e.g. security" value={q.groupSearch} submitLabel="filter" onInput={v => void setGroupSearch($, v)} onSubmit={v => void setGroupSearch($, v)} />
+            <Box width={28}>
+              <Input key="group-search" label="Function" placeholder="e.g. security" value={q.groupSearch} submitLabel="go" onInput={v => void setGroupSearch($, v)} onSubmit={v => enterGroupSearch($, v)} />
             </Box>
             <Box width={26}>
-              <Input key="search" label="Search " placeholder="tool words" value={q.search} submitLabel="filter" onInput={v => void setSearch($, v)} onSubmit={v => void setSearch($, v)} />
+              <Input key="search" label="Search" placeholder="tool words" value={q.search} submitLabel="go" onInput={v => void setSearch($, v)} onSubmit={v => enterSearch($, v)} />
             </Box>
           </Box>
         </Box>
@@ -356,10 +392,10 @@ export const register: Register = on => {
         </Box>
         <Box flexDirection="row" gap={2}>
           <Button key="done" hotkey="d" variant="primary" onPress={() => void finishPick($)}>
-            {count === 0 ? 'Done: none of these' : `Done: ${count} picked`}
+            {count === 0 ? 'Done: none of these' : `Done: ${count} picked`}{key('d')}
           </Button>
           <Button key="all" hotkey="a" onPress={() => void setShown($, !allShownTicked)}>
-            {allShownTicked ? 'Clear shown' : 'Tick all shown'}
+            {allShownTicked ? 'Clear shown' : 'Tick all shown'}{key('a')}
           </Button>
         </Box>
       </Box>
@@ -372,20 +408,21 @@ export const register: Register = on => {
     const id = await read($, selected)
     const notes = await read($, explanations)
     const search = await read($, docsSearch)
+    const key = keyOn(e.surface)
 
     if (s.status === 'idle' || s.status === 'loading') return <Text dimColor>Reading your plugins…</Text>
     if (s.status === 'error') {
       return (
         <Box flexDirection="column" gap={1}>
           <Text>Couldn't list your plugins: {s.error}</Text>
-          <Button key="retry" hotkey="r" onPress={() => void load($)}>Try again</Button>
+          <Button key="retry" hotkey="r" onPress={() => void load($)}>Try again{key('r')}</Button>
         </Box>
       )
     }
 
     const searchBox = (
-      <Box width={30}>
-        <Input key="docs-search" label="Search " placeholder="name, skill, command" value={search} submitLabel="filter" onInput={v => void setDocsSearch($, v)} onSubmit={v => void setDocsSearch($, v)} />
+      <Box width={34}>
+        <Input key="docs-search" label="Search" placeholder="name, skill, command" value={search} submitLabel="go" onInput={v => void setDocsSearch($, v)} onSubmit={v => enterDocsSearch($, v)} />
       </Box>
     )
 
@@ -396,8 +433,8 @@ export const register: Register = on => {
         <Box flexDirection="column">
           <Box flexDirection="row" justifyContent="space-between" gap={2}>
             <Box flexDirection="row" gap={2}>
-              <Text bold>{s.plugins.length} plugins apply here</Text>
-              <Button key="refresh" hotkey="r" dimColor onPress={() => void load($)}>Refresh</Button>
+              <Text bold>{s.plugins.length === 1 ? '1 plugin applies here' : `${s.plugins.length} plugins apply here`}</Text>
+              <Button key="refresh" hotkey="r" dimColor onPress={() => void load($)}>Refresh{key('r')}</Button>
             </Box>
             {searchBox}
           </Box>
@@ -406,7 +443,7 @@ export const register: Register = on => {
           </Text>
           <Box flexDirection="column" overflowY="scroll">
             {list.map(x => (
-              <Button key={`p-${x.id}`} onPress={() => void select($, x.id)}>
+              <Button key={`p-${x.id}`} onPress={() => openPage($, x.id)}>
                 {x.name} <Text dimColor>{x.isEnabled ? '' : 'off · '}{inside(x)}</Text>
               </Button>
             ))}
@@ -420,8 +457,8 @@ export const register: Register = on => {
       <Box flexDirection="column">
         <Box flexDirection="row" justifyContent="space-between" gap={2}>
           <Box flexDirection="row" gap={2}>
-            <Button key="back" hotkey="b" onPress={() => void select($, '')}>Back</Button>
-            <Button key="explain" hotkey="e" variant="primary" onPress={() => void explain($, p)}>Explain</Button>
+            <Button key="back" hotkey="b" onPress={() => leavePage($, p)}>Back{key('b')}</Button>
+            <Button key="explain" hotkey="e" variant="primary" onPress={() => void explain($, p)}>Explain{key('e')}</Button>
           </Box>
           {searchBox}
         </Box>

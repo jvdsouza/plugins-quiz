@@ -58,12 +58,29 @@ const norm = (p: string) => p.replace(/\\/g, '/')
 
 type On = Parameters<Parameters<typeof test>[1]>[1]
 
-function fakeEngine(on: On, asked: { prompt?: string; system?: string; isPlaced?: boolean; skillRan?: string }) {
+type Asked = {
+  /** What `claude plugin list` prints; all of LIST unless a test says otherwise. */
+  list?: unknown[]
+  prompt?: string
+  system?: string
+  isPlaced?: boolean
+  skillRan?: string
+  /** What `claude plugin list` exits with. */
+  listExit?: number
+  /** The controls the plugin moved the keyboard to. */
+  focused?: (string | undefined)[]
+}
+
+function fakeEngine(on: On, asked: Asked) {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('tool.register', (_, e) => ({ value: { tool: `mcp__which-tool__${e.name}` } }) as never)
   on('ui.panes', () => ({ value: [] }))
   on('ui.open', () => ({ value: asked.isPlaced === false ? { isPlaced: false, reason: 'no-surface' } : { isPlaced: true } }) as never)
   on('ui.close', () => ({ value: undefined }) as never)
+  on('ui.focus', { plugin: '*' }, (_, e) => {
+    asked.focused = [...(asked.focused ?? []), e.element]
+    return {}
+  })
   // The docs skill, beneath the plugin: what runs when the pane can't open.
   on('command.run', (_, e) => {
     asked.skillRan = e.args
@@ -74,7 +91,7 @@ function fakeEngine(on: On, asked: { prompt?: string; system?: string; isPlaced?
   on('store.get', () => ({ value: undefined }))
   on('store.set', () => ({ value: undefined }))
   on('process.run', () => ({
-    value: { exitCode: 0, stdout: JSON.stringify(LIST), stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
+    value: { exitCode: asked.listExit ?? 0, stdout: JSON.stringify(asked.list ?? LIST), stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
   }))
   on('fs.stat', (_, e) => {
     const p = norm(e.path)
@@ -107,7 +124,7 @@ const settle = async <T,>(get: () => Promise<T | undefined>) => {
 }
 
 test('lists what applies here, and shows a plugin safely', async ($, on) => {
-  const asked: { prompt?: string; system?: string } = {}
+  const asked: Asked = {}
   fakeEngine(on, asked)
   await $.session.start({ cwd: 'C:/work/proj', surface: 'terminal', isInteractive: true })
   await $.command.run({ command: 'which-tool:docs' })
@@ -159,7 +176,7 @@ test('a turned-off plugin shows how to turn it on', async ($, on) => {
 })
 
 test('search narrows the list and a plugin\'s parts', async ($, on) => {
-  const asked: { prompt?: string; system?: string; skillRan?: string } = {}
+  const asked: Asked = {}
   fakeEngine(on, asked)
   await $.session.start({ cwd: 'C:/work/proj', surface: 'terminal', isInteractive: true })
   const r = await $.command.run({ command: 'which-tool:docs' })
@@ -168,6 +185,8 @@ test('search narrows the list and a plugin\'s parts', async ($, on) => {
 
   const ui = await $.ui.mount(PANE)
   await settle(() => ui.find({ key: 'p-demo@m' }))
+  // The app puts a colon after a field's label.
+  expect((await ui.find({ key: 'docs-search' }))?.props.label).toBe('Search')
   // "helper" is only the name of one of demo's agents.
   await ui.input({ key: 'docs-search', text: 'helper', kind: 'change' })
   expect(await ui.find({ key: 'p-demo@m' })).toBeDefined()
@@ -181,8 +200,87 @@ test('search narrows the list and a plugin\'s parts', async ($, on) => {
   await ui.unmount()
 })
 
+test('Enter in the docs search keeps its words and moves to the first plugin shown', async ($, on) => {
+  const asked: Asked = {}
+  fakeEngine(on, asked)
+  await $.session.start({ cwd: 'C:/work/proj', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'which-tool:docs' })
+  const ui = await $.ui.mount(PANE)
+  await settle(() => ui.find({ key: 'p-demo@m' }))
+  const field = async () => (await ui.find({ key: 'docs-search' }))?.props
+  const enter = async (text: string) => {
+    await ui.input({ key: 'docs-search', text, kind: 'change' })
+    await ui.input({ key: 'docs-search', text })
+  }
+  // What it says while it has the keyboard fits on its line.
+  const box = (await ui.findAll({ type: 'Box' })).find(x => x.props.width !== undefined)
+  const p = await field()
+  expect(`${p?.label}: ${p?.placeholder} ⏎ ${p?.submitLabel}`.length).toBeLessThanOrEqual(Number(box?.props.width))
+
+  await enter('helper')
+  expect((await field())?.value).not.toBe('helper')
+  expect(String((await field())?.value).trim()).toBe('helper')
+  expect(asked.focused).toEqual(['p-demo@m'])
+  await enter('zzz')
+  expect(asked.focused).toHaveLength(1)
+
+  // A plugin's page has no rows to move to, only its buttons.
+  await enter('demo')
+  await ui.press({ key: 'p-demo@m' })
+  asked.focused = []
+  await enter('alpha')
+  expect(asked.focused).toEqual(['back'])
+  await ui.unmount()
+})
+
+test('opening a plugin and going back take the keyboard along, so it never lands in the search field', async ($, on) => {
+  const asked: Asked = {}
+  fakeEngine(on, asked)
+  await $.session.start({ cwd: 'C:/work/proj', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'which-tool:docs' })
+  const ui = await $.ui.mount(PANE)
+  await settle(() => ui.find({ key: 'p-demo@m' }))
+  await ui.press({ key: 'p-demo@m' })
+  await settle(async () => asked.focused?.at(-1))
+  expect(asked.focused).toEqual(['back'])
+  await ui.press({ key: 'back' })
+  await settle(async () => (asked.focused?.length === 2 ? true : undefined))
+  expect(asked.focused).toEqual(['back', 'p-demo@m'])
+  await ui.unmount()
+})
+
+test('one plugin is counted as one', async ($, on) => {
+  fakeEngine(on, { list: LIST.filter(x => x.id === 'demo@m') })
+  await $.session.start({ cwd: 'C:/work/proj', surface: 'terminal', isInteractive: true })
+  await $.command.run({ command: 'which-tool:docs' })
+  const ui = await $.ui.mount(PANE)
+  await settle(() => ui.find({ key: 'p-demo@m' }))
+  expect(await ui.find({ type: 'Text', text: /^1 plugin applies here$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+for (const surface of ['terminal', 'desktop'] as const) {
+  test(`the docs pane's buttons say their keys where the app doesn't (${surface})`, async ($, on) => {
+    const asked: Asked = { listExit: 1 }
+    fakeEngine(on, asked)
+    const label = (words: string, key: string) => (surface === 'terminal' ? `${words} (${key})` : words)
+    await $.session.start({ cwd: 'C:/work/proj', surface, isInteractive: true })
+    await $.command.run({ command: 'which-tool:docs' })
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect((await settle(() => ui.find({ key: 'retry' })))?.text).toBe(label('Try again', 'r'))
+
+    asked.listExit = 0
+    await ui.press({ key: 'retry' })
+    expect((await settle(() => ui.find({ key: 'refresh' })))?.text).toBe(label('Refresh', 'r'))
+    await ui.press({ key: 'p-demo@m' })
+    expect((await settle(() => ui.find({ key: 'back' })))?.text).toBe(label('Back', 'b'))
+    expect((await ui.find({ key: 'explain' }))?.text).toBe(label('Explain', 'e'))
+    await ui.unmount()
+  })
+}
+
 test('where no pane can open, the docs skill answers in the chat', async ($, on) => {
-  const asked: { prompt?: string; system?: string; isPlaced?: boolean; skillRan?: string } = { isPlaced: false }
+  const asked: Asked = { isPlaced: false }
   fakeEngine(on, asked)
   await $.session.start({ cwd: 'C:/work/proj', surface: 'terminal', isInteractive: false })
   const r = await $.command.run({ command: 'which-tool:docs', args: 'superpowers' })
