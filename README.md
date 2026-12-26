@@ -14,6 +14,13 @@ A Markdown-only edition, [which-tool](plugins/which-tool), runs no scripts
 and looks only at what you have. It's the edition for Anthropic's plugin
 directory. Install one or the other, not both.
 
+A third plugin, [plugin-shelf](plugins/plugin-shelf), is a mod: a pane you
+toggle with `/shelf` that shows what every installed plugin holds, plus a
+checklist picker that `/plugins-quiz:quiz` uses, when it's installed, so you
+can tick any number of its recommendations (which-tool's quiz keeps asking
+for numbers in the chat). It runs code inside Claude Code, so it isn't for
+the directory either.
+
 ## Why
 
 There are a lot of Claude Code plugins, and more are made every day:
@@ -163,6 +170,12 @@ claude plugin marketplace add /path/to/plugins-quiz
 claude plugin install plugins-quiz@plugins-quiz
 ```
 
+Add the pane and picker (optional):
+
+```bash
+claude plugin install plugin-shelf@plugins-quiz
+```
+
 Or try it without installing:
 
 ```bash
@@ -197,5 +210,6 @@ skills/quiz/scripts/sources.mjs   reads GitHub catalogs, plugins and skills
 skills/quiz/scripts/feedback.mjs  builds the optional feedback link (sends nothing)
 .github/ISSUE_TEMPLATE/           the feedback issue form
 plugins/which-tool/               the Markdown-only edition (its own plugin)
+plugins/plugin-shelf/             the /shelf pane and the quiz's picker (a mod)
 .github/workflows/traffic.yml     repo upkeep: saves traffic weekly (not part of the plugin)
 ```

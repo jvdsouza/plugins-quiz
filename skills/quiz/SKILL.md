@@ -2,6 +2,7 @@
 name: quiz
 description: Quizzes the user on what they want to do with Claude Code, then recommends which of their installed plugins, skills, agents and MCP servers to use and how to invoke each, plus supporting tools for the rest of the work (testing, review, security, shipping), optionally also drawing on plugin or skill pages they paste, Anthropic's official catalog on GitHub, and a web search, and installs a pick when the user asks. Use when the user runs /plugins-quiz:quiz or asks "what should I use for X", "which plugin or skill helps with", "what would help with what I'm doing", "is there a plugin for", "recommend plugins/skills/MCP servers", or "what tools do I have".
 argument-hint: "[what you want to do, and/or links to plugin or skill pages]"
+allowed-tools: mcp__plugin-shelf__pick
 disallowed-tools: Read(**/.claude.json) Read(**/settings.json) Read(**/settings.local.json) Read(**/.mcp.json) Read(**/.env*) Read(**/.credentials.json) Read(~/.ssh/**) Read(~/.aws/**) Read(~/.config/gh/**) Read(~/.docker/config.json) Read(~/.netrc) Read(~/.npmrc) Read(~/.git-credentials)
 ---
 
@@ -448,9 +449,21 @@ Sources: the web pages you used, as links. Only if you searched the web.
 
 ## Step 6: Offer the next step
 
-End the answer with a plain question in your reply, not AskUserQuestion
-(its few options can't hold the whole list), so they can choose any
-number of tools:
+**With the picker.** If the tool `mcp__plugin-shelf__pick` is available
+(the plugin-shelf plugin adds it; load it through ToolSearch if it is
+deferred), end the answer by calling it, so they can tick any number of
+tools in a checklist. Pass every numbered item, the picks and "Also useful
+along the way" alike, in their numbered order, so its numbers match yours:
+`label` the invoke name, `detail` the "Why" cut to one line, title
+"Which do you want to go with?" (or "Which should I use on <current task>?").
+Tick nothing in advance. Its answer names the numbers they picked: act on
+them as below. If it says it couldn't open, or that they closed it
+without choosing, ask the plain question below instead. Never call it in
+quick list mode.
+
+**Without it,** end the answer with a plain question in your reply, not
+AskUserQuestion (its few options can't hold the whole list), so they can
+choose any number of tools:
 
 > Which do you want to go with? Reply with the numbers (e.g. `1, 3` or
 > `1-3`), `all`, `retake` to redo the quiz, or `none` to stop. I'd start
@@ -459,9 +472,11 @@ number of tools:
 When the current task was confirmed, ask "Which should I use on <current
 task>?" with the same reply options.
 
-Read their reply as numbers, ranges, `all`, `retake` or `none`; words that
-name a tool count too. If a number isn't on the list or the reply is
-unclear, ask once more and don't guess. Then, in the numbered order:
+If they picked none in the picker, ask once whether to retake the quiz
+or stop. Read a typed reply as numbers, ranges, `all`, `retake` or
+`none`; words that name a tool count too. If a number isn't on the list
+or the reply is unclear, ask once more and don't guess. Then, in the
+numbered order:
 
 - **Not installed:** install them first, all together (see "Installing a
   pick"), then remind them once to restart Claude Code.

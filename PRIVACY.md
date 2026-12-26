@@ -30,4 +30,12 @@ and the maintainer counts goal areas and chosen tools across issues to see
 what people use the quiz for. You can edit your issue at any time, and the
 maintainer will delete it if you ask in a comment on it.
 
+**plugin-shelf** (a separate plugin in this repo) reads the same plugin list and
+the files inside each plugin's own folder, never your settings, `~/.claude.json`,
+`.env` files or credentials. Its picker only shows the list Claude gives it and
+hands back the numbers you tick. The one thing it sends is the Explain button's
+request, which goes to your own model provider (Haiku) with the plugin's
+description, parts and the start of its README. It stores those summaries in
+Claude Code's plugin store and writes no files.
+
 **Questions:** open an issue at https://github.com/jvdsouza/plugins-quiz/issues.

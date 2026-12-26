@@ -1,0 +1,19 @@
+{
+  "name": "plugin-shelf",
+  "version": "0.1.0",
+  "description": "A pane that shows every installed plugin, what's inside it and how to use each part, with an Explain button for a plain-words summary, plus a checklist picker Claude can open to let you choose any number of items. Toggle the pane with /shelf.",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "jvdsouza"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/jvdsouza/plugins-quiz",
+  "repository": "https://github.com/jvdsouza/plugins-quiz",
+  "keywords": [
+    "plugins",
+    "docs",
+    "pane",
+    "mod",
+    "picker"
+  ]
+}
