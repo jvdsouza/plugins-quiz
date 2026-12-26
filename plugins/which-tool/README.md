@@ -66,13 +66,18 @@ Tools are grouped by business function. The recommended ones (`*`) start
 ticked, and the also-helpful ones (`+`) don't. **Search** filters by tool
 name and description, and **Function** filters the groups ("sec", "market").
 Ticks you made stay when a filter hides a row. Press Done (`d`), and Claude
-installs, turns on or starts what you ticked, in order. Esc closes the pane,
-and Claude asks in the chat instead. The full write-up, with how to use each
-tool and a prompt to try, is in the chat too.
+installs any that are missing, gives you the command to turn on any that are
+off, and starts the first one that's ready. Esc closes the pane, and Claude
+asks in the chat instead. The full write-up, with how to use each tool and a
+prompt to try, is in the chat too.
 
-The panes need Claude Code in a terminal or the desktop app. Elsewhere (the
-mobile app, `claude -p`, other hosts) the quiz asks its questions in Claude
-Code's question dialog and you reply with numbers.
+The panes open in a terminal, the desktop app and the VS Code extension
+(2.1.299 or later, where you click instead of using keys). In a terminal, the
+quiz's pane needs a window at least 144 columns wide, because Claude Code
+doesn't let a plugin open a pane on its own in a smaller one; the docs pane
+opens at any width. Where the quiz's pane can't open (a narrower window, the
+mobile app, `claude -p`, other hosts), it asks in Claude Code's question
+dialog or the chat, and you reply with numbers.
 
 ### Look up a plugin
 
@@ -140,13 +145,13 @@ no input, so nothing you or a plugin's text could slip in reaches a shell.
    turned-off ones under "Worth enabling". Then the checklist.
 6. **Install, optionally checked.** When you tick a tool that isn't
    installed, it shows where the code really lives (most plugins in
-   Anthropic's catalog point at their makers' repos). For third-party code it
-   asks whether to check it first: a quick check of what would run on its
-   own (hooks, MCP servers, load-time commands), a full scan with a skill
-   scanner if you have one, or no check if you trust the source. Results lead
-   with a verdict (looks fine / review before installing / don't install) and
-   explain each finding in plain words, and it stops for your answer before
-   installing past anything it found.
+   Anthropic's catalog point at their makers' repos). Unless you've said you
+   trust the source, it asks whether to check the code first, Anthropic's own
+   included: a quick check of what would run on its own (hooks, MCP servers,
+   load-time commands), a full scan with a skill scanner if you have one, or
+   no check. Results lead with a verdict (looks fine / review before
+   installing / don't install) and explain each finding in plain words, and
+   it stops for your answer before installing past anything it found.
 7. **Feedback, if you want.** After you choose, the quiz shows one optional
    link to a pre-filled feedback issue on this repo: the goal area, the tools
    you chose, where it looked and your platform, never your own words.
@@ -172,11 +177,13 @@ and host or command name only.
   It never reads out or prints secret values, and it writes no files. Both
   skills are blocked by Claude Code from reading files that hold keys in the
   turn they run; the docs skill also gets no shell.
-- **Fetches**, only when you choose Anthropic's catalog or paste GitHub links,
-  public files from `raw.githubusercontent.com` and `api.github.com`, without
-  signing in. When you choose the web, Claude's own search and fetch tools are
-  used.
-- **Sends** the Explain request to your own model provider, and nothing else.
+- **Fetches**, only when you ask the quiz to look beyond what you have
+  installed (Anthropic's catalog, the web or links you paste), public files
+  from `raw.githubusercontent.com` and `api.github.com`, without signing in.
+  Web searches and pages that aren't on GitHub go through Claude's own search
+  and fetch tools.
+- **Sends** nothing to its maker. Explain's request goes to your own model
+  provider, like the rest of your conversation.
 
 See [PRIVACY.md](PRIVACY.md).
 
@@ -187,8 +194,19 @@ claude plugin marketplace add jvdsouza/plugins-quiz
 claude plugin install which-tool@plugins-quiz
 ```
 
-Then restart Claude Code. It needs a Claude Code version with mods (hooks
-modules). Because it ships code, it isn't in Anthropic's plugin directory.
+Then restart Claude Code. It's a mod, so it needs Claude Code 2.1.287 or
+later (2.1.286 in the desktop app), plus Node 18 or later for the quiz's
+scripts. Because it ships code, it isn't in Anthropic's plugin directory.
+
+To update later, fetch the latest catalog, update, then restart Claude Code:
+
+```bash
+claude plugin marketplace update plugins-quiz
+claude plugin update which-tool@plugins-quiz
+```
+
+Or turn on auto-update for `plugins-quiz` in `/plugin`, under
+**Marketplaces**.
 
 If you had `plugins-quiz` or `plugin-shelf` from this marketplace, they're
 now part of which-tool. Remove them:
